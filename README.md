@@ -2,7 +2,7 @@
 
 一个在局域网内让手机和电脑互相传文件、传文字的 Windows 绿色小工具。电脑端运行一个自带 HTTP 服务的单文件程序，手机用浏览器扫码或输入地址即可使用；无需安装手机 App、无需 Node.js/Python、不经过云服务，也不会向局域网广播设备。
 
-当前版本：**v1.2.0**（Windows x64，.NET 9 WinForms 自包含单文件）
+当前版本：**v1.2.0**（Windows x64，.NET 9 WinForms 自包含单文件） · 许可：[MIT](LICENSE)
 
 ## 下载
 
@@ -34,6 +34,7 @@ PrivateUpload/
 ├─ release/
 │  ├─ 使用说明.txt              用户使用说明
 │  └─ THIRD-PARTY-NOTICES.txt   QRCoder（MIT）许可声明
+├─ LICENSE                      MIT License
 ├─ .gitignore
 └─ README.md
 ```
@@ -77,3 +78,9 @@ NuGet 依赖：`QRCoder` 1.9.0（MIT）；许可声明见 [release/THIRD-PARTY-N
 - **v1.2.0**：新增手机发送文字、电脑给手机传文件（手机端“上传文件 / 发送文字 / 电脑文件”三页签；电脑端“手机互传”窗口）。
 - **v1.1.0**：新增自定义/修改密码、一键生成随机密码；改密后旧登录会话立即失效。
 - **v1.0.0**：完整独立 Windows 单文件程序（上传、二维码、登录密码、防火墙、自启、托盘）。
+
+## 许可
+
+本项目采用 [MIT License](LICENSE) 开源，Copyright (c) 2026 PhilYuMo。
+
+第三方依赖 QRCoder 1.9.0 采用 MIT License，许可声明见 [release/THIRD-PARTY-NOTICES.txt](release/THIRD-PARTY-NOTICES.txt)。
