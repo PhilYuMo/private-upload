@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>私密文件上传</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#eef2f7;color:#182433;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;min-height:100vh;display:flex;justify-content:center;padding:24px 16px}
+  .card{width:100%;max-width:560px;background:#fff;border-radius:18px;padding:24px;box-shadow:0 10px 30px rgba(15,35,60,.10);align-self:center}
+  h1{font-size:22px;margin:0 0 8px}
+  .sub{margin:0 0 20px;color:#5a6b7f;font-size:13.5px;line-height:1.6;word-break:break-word}
+  code{font-family:ui-monospace,Consolas,monospace;font-size:12.5px;background:#f0f4f8;padding:1px 5px;border-radius:5px}
+  .tabs{display:flex;gap:6px;background:#f0f4f8;border-radius:12px;padding:5px;margin:0 0 18px}
+  .tab{flex:1;appearance:none;border:0;background:transparent;color:#5a6b7f;font-size:14px;font-weight:600;padding:10px 4px;border-radius:9px;cursor:pointer}
+  .tab.active{background:#fff;color:#0a66ff;box-shadow:0 1px 4px rgba(15,35,60,.12)}
+  .panel{display:none}
+  .panel.active{display:block}
+  .drop{border:2px dashed #b9c7d8;border-radius:14px;padding:26px 16px;text-align:center;background:#f8fbff;cursor:pointer}
+  .drop.over{border-color:#0a66ff;background:#eef5ff}
+  .pick{appearance:none;border:0;background:#0a66ff;color:#fff;font-size:16px;font-weight:600;padding:12px 26px;border-radius:10px;cursor:pointer}
+  .pick.small{font-size:14px;padding:10px 22px}
+  .pick:disabled{opacity:.55;cursor:default}
+  .secondary{appearance:none;border:1px solid #c9d5e3;background:#fff;color:#33465c;font-size:13.5px;font-weight:600;padding:9px 16px;border-radius:9px;cursor:pointer}
+  .hint{color:#8593a3;font-size:12.5px;margin:12px 0 0}
+  .list{list-style:none;margin:18px 0 0;padding:0}
+  .list li{padding:12px 0;border-top:1px solid #eef1f5}
+  .name{font-size:14px;font-weight:600;word-break:break-all}
+  .bar{height:5px;background:#edf1f6;border-radius:4px;margin:8px 0 6px;overflow:hidden}
+  .bar i{display:block;height:100%;width:0;background:#0a66ff;transition:width .15s}
+  .status{font-size:12.5px;color:#7a8796}
+  li.done .bar i{background:#12a150}
+  li.done .status{color:#0b8a3e}
+  li.fail .bar i{background:#e5484d}
+  li.fail .status{color:#c62828}
+  .msg{color:#c62828;font-size:13px;margin:10px 0 0}
+  textarea{display:block;width:100%;min-height:160px;border:1px solid #c9d5e3;border-radius:12px;padding:12px;font-size:15px;line-height:1.6;font-family:inherit;color:#182433;outline:none;resize:vertical;background:#fff}
+  textarea:focus{border-color:#0a66ff;box-shadow:0 0 0 3px rgba(10,102,255,.12)}
+  .toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px}
+  .toolbar.left{justify-content:flex-start;margin:0 0 8px}
+  .count{color:#8593a3;font-size:12.5px}
+  .statusline{font-size:12.5px;color:#7a8796;margin:10px 0 0;min-height:18px;word-break:break-word}
+  .statusline.ok{color:#0b8a3e}
+  .statusline.err{color:#c62828}
+  .files{list-style:none;margin:0;padding:0}
+  .files li{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid #eef1f5}
+  .files li.empty{display:block;color:#8593a3;font-size:13px;border-top:0;padding:8px 0}
+  .files .meta{flex:1;min-width:0}
+  .files .fname{font-size:14px;font-weight:600;word-break:break-all}
+  .files .fsize{font-size:12px;color:#8593a3;margin-top:2px}
+  .dl{flex:none;display:inline-block;background:#0a66ff;color:#fff;text-decoration:none;font-size:13px;font-weight:600;padding:8px 14px;border-radius:8px}
+  .gone{flex:none;color:#c62828;font-size:12.5px}
+  @media (max-width:420px){.card{padding:20px;border-radius:14px}h1{font-size:20px}}
+</style>
+</head>
+<body>
+<main class="card">
+  <h1>私密文件上传</h1>
+  <p class="sub">选择文件后自动保存到电脑的 <code>__DEST__</code>，保留原文件名。也可以发送文字、下载电脑发来的文件。不经过外网，也不向局域网广播设备。</p>
+  <nav class="tabs">
+    <button class="tab active" data-tab="upload" type="button">上传文件</button>
+    <button class="tab" data-tab="text" type="button">发送文字</button>
+    <button class="tab" data-tab="files" type="button">电脑文件</button>
+  </nav>
+
+  <section id="panel-upload" class="panel active">
+    <div class="drop" id="drop">
+      <input id="file" type="file" multiple hidden>
+      <button id="pick" type="button" class="pick">选择文件</button>
+      <p class="hint">可一次选多个；也可以把文件拖到这里</p>
+    </div>
+    <ul class="list" id="list"></ul>
+    <p class="msg" id="msg"></p>
+  </section>
+
+  <section id="panel-text" class="panel">
+    <textarea id="text" maxlength="10000" placeholder="在这里粘贴或输入要发送到电脑的文字…"></textarea>
+    <div class="toolbar">
+      <span class="count" id="count">0 / 10000</span>
+      <button id="sendText" class="pick small" type="button">发送文字</button>
+    </div>
+    <p class="statusline" id="textMsg"></p>
+  </section>
+
+  <section id="panel-files" class="panel">
+    <div class="toolbar left">
+      <button id="refreshFiles" class="secondary" type="button">刷新列表</button>
+    </div>
+    <ul class="files" id="fileList"></ul>
+    <p class="statusline" id="filesMsg"></p>
+  </section>
+</main>
+<script>
+(function () {
+  var pick = document.getElementById('pick');
+  var input = document.getElementById('file');
+  var drop = document.getElementById('drop');
+  var list = document.getElementById('list');
+  var queue = [];
+  var busy = false;
+
+  var tabs = document.querySelectorAll('.tab');
+  var panels = document.querySelectorAll('.panel');
+  var textBox = document.getElementById('text');
+  var count = document.getElementById('count');
+  var sendTextBtn = document.getElementById('sendText');
+  var textMsg = document.getElementById('textMsg');
+  var refreshFiles = document.getElementById('refreshFiles');
+  var fileList = document.getElementById('fileList');
+  var filesMsg = document.getElementById('filesMsg');
+
+  function fmt(n) {
+    if (n < 1024) return n + ' B';
+    if (n < 1048576) return (n / 1024).toFixed(1) + ' KB';
+    if (n < 1073741824) return (n / 1048576).toFixed(1) + ' MB';
+    return (n / 1073741824).toFixed(2) + ' GB';
+  }
+
+  function setStatus(el, text, cls) {
+    el.textContent = text || '';
+    el.className = 'statusline' + (cls ? ' ' + cls : '');
+  }
+
+  function add(files) {
+    for (var i = 0; i < files.length; i++) {
+      var f = files[i];
+      var li = document.createElement('li');
+      var name = document.createElement('div');
+      name.className = 'name';
+      name.textContent = f.name;
+      var bar = document.createElement('div');
+      bar.className = 'bar';
+      var fill = document.createElement('i');
+      bar.appendChild(fill);
+      var status = document.createElement('div');
+      status.className = 'status';
+      status.textContent = '等待上传';
+      li.appendChild(name);
+      li.appendChild(bar);
+      li.appendChild(status);
+      list.appendChild(li);
+      queue.push({ file: f, li: li, fill: fill, status: status });
+    }
+    pump();
+  }
+
+  function pump() {
+    if (busy) return;
+    var job = queue.shift();
+    if (!job) return;
+    busy = true;
+    upload(job).then(function () {
+      busy = false;
+      pump();
+    });
+  }
+
+  function upload(job) {
+    return new Promise(function (resolve) {
+      var xhr = new XMLHttpRequest();
+      xhr.open('POST', 'upload');
+      xhr.setRequestHeader('X-Filename', encodeURIComponent(job.file.name));
+      xhr.setRequestHeader('X-Last-Modified', String(job.file.lastModified || Date.now()));
+      xhr.setRequestHeader('Content-Type', 'application/octet-stream');
+      xhr.upload.onprogress = function (e) {
+        if (e.lengthComputable) {
+          var pct = Math.min(100, Math.round(e.loaded / e.total * 100));
+          job.fill.style.width = pct + '%';
+          job.status.textContent = '上传中 ' + pct + '% · ' + fmt(e.loaded) + ' / ' + fmt(e.total);
+        }
+      };
+      xhr.onload = function () {
+        var data = {};
+        try { data = JSON.parse(xhr.responseText); } catch (e) {}
+        if (xhr.status === 200 && data.ok) {
+          job.fill.style.width = '100%';
+          job.li.classList.add('done');
+          job.status.textContent = data.savedName === job.file.name
+            ? '已保存 · ' + fmt(job.file.size)
+            : '已保存（重名，存为 ' + data.savedName + '）';
+        } else {
+          job.li.classList.add('fail');
+          job.status.textContent = data.error || ('上传失败（HTTP ' + xhr.status + '）');
+        }
+        resolve();
+      };
+      xhr.onerror = function () {
+        job.li.classList.add('fail');
+        job.status.textContent = '网络中断或电脑端服务未运行';
+        resolve();
+      };
+      xhr.send(job.file);
+    });
+  }
+
+  function updateCount() {
+    count.textContent = textBox.value.length + ' / 10000';
+  }
+
+  function sendText() {
+    var text = textBox.value;
+    if (!text.trim()) {
+      setStatus(textMsg, '请输入要发送的文字。', 'err');
+      return;
+    }
+    sendTextBtn.disabled = true;
+    setStatus(textMsg, '正在发送…', '');
+    var xhr = new XMLHttpRequest();
+    xhr.open('POST', 'text');
+    xhr.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+    xhr.onload = function () {
+      var data = {};
+      try { data = JSON.parse(xhr.responseText); } catch (e) {}
+      if (xhr.status === 200 && data.ok) {
+        textBox.value = '';
+        updateCount();
+        setStatus(textMsg, '已发送到电脑（保存为 ' + data.savedName + '）', 'ok');
+      } else if (xhr.status === 401) {
+        setStatus(textMsg, '登录已过期，请刷新页面重新输入密码。', 'err');
+      } else {
+        setStatus(textMsg, data.error || ('发送失败（HTTP ' + xhr.status + '）'), 'err');
+      }
+      sendTextBtn.disabled = false;
+    };
+    xhr.onerror = function () {
+      setStatus(textMsg, '网络中断或电脑端服务未运行。', 'err');
+      sendTextBtn.disabled = false;
+    };
+    xhr.send('text=' + encodeURIComponent(text));
+  }
+
+  function renderFiles(files) {
+    while (fileList.firstChild) fileList.removeChild(fileList.firstChild);
+    if (!files.length) {
+      var empty = document.createElement('li');
+      empty.className = 'empty';
+      empty.textContent = '电脑还没有发送文件。';
+      fileList.appendChild(empty);
+      return;
+    }
+    for (var i = 0; i < files.length; i++) {
+      var f = files[i];
+      var li = document.createElement('li');
+      var meta = document.createElement('div');
+      meta.className = 'meta';
+      var name = document.createElement('div');
+      name.className = 'fname';
+      name.textContent = f.name;
+      var size = document.createElement('div');
+      size.className = 'fsize';
+      size.textContent = f.available ? fmt(f.size) : '原文件已不在电脑上';
+      meta.appendChild(name);
+      meta.appendChild(size);
+      li.appendChild(meta);
+      if (f.available) {
+        var a = document.createElement('a');
+        a.className = 'dl';
+        a.href = 'download/' + encodeURIComponent(f.id);
+        a.textContent = '下载';
+        li.appendChild(a);
+      } else {
+        var gone = document.createElement('span');
+        gone.className = 'gone';
+        gone.textContent = '已失效';
+        li.appendChild(gone);
+      }
+      fileList.appendChild(li);
+    }
+  }
+
+  function loadFiles() {
+    setStatus(filesMsg, '正在加载…', '');
+    var xhr = new XMLHttpRequest();
+    xhr.open('GET', 'files');
+    xhr.onload = function () {
+      if (xhr.status === 401) {
+        setStatus(filesMsg, '登录已过期，请刷新页面重新输入密码。', 'err');
+        return;
+      }
+      var data = {};
+      try { data = JSON.parse(xhr.responseText); } catch (e) {}
+      if (xhr.status !== 200 || !data.files) {
+        setStatus(filesMsg, '加载失败（HTTP ' + xhr.status + '）', 'err');
+        return;
+      }
+      renderFiles(data.files);
+      setStatus(filesMsg, '', '');
+    };
+    xhr.onerror = function () {
+      setStatus(filesMsg, '网络中断或电脑端服务未运行。', 'err');
+    };
+    xhr.send();
+  }
+
+  for (var ti = 0; ti < tabs.length; ti++) {
+    tabs[ti].addEventListener('click', function () {
+      var target = this.getAttribute('data-tab');
+      for (var k = 0; k < tabs.length; k++) tabs[k].classList.toggle('active', tabs[k] === this);
+      for (var p = 0; p < panels.length; p++) panels[p].classList.toggle('active', panels[p].id === 'panel-' + target);
+      if (target === 'files') loadFiles();
+    });
+  }
+  textBox.addEventListener('input', updateCount);
+  sendTextBtn.addEventListener('click', sendText);
+  refreshFiles.addEventListener('click', loadFiles);
+
+  pick.addEventListener('click', function () { input.click(); });
+  input.addEventListener('change', function () {
+    if (input.files && input.files.length) add(input.files);
+    input.value = '';
+  });
+  drop.addEventListener('click', function (e) {
+    if (e.target === drop) input.click();
+  });
+  ['dragenter', 'dragover'].forEach(function (ev) {
+    drop.addEventListener(ev, function (e) {
+      e.preventDefault();
+      drop.classList.add('over');
+    });
+  });
+  drop.addEventListener('dragleave', function () { drop.classList.remove('over'); });
+  drop.addEventListener('drop', function (e) {
+    e.preventDefault();
+    drop.classList.remove('over');
+    if (e.dataTransfer && e.dataTransfer.files.length) add(e.dataTransfer.files);
+  });
+  window.addEventListener('beforeunload', function (e) {
+    if (busy || queue.length) {
+      e.preventDefault();
+      e.returnValue = '';
+    }
+  });
+})();
+</script>
+</body>
+</html>

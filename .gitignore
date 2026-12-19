@@ -1,0 +1,17 @@
+# 草稿、测试脚本、测试产物（仅本地保留）
+_drafts/
+publish/
+
+# 构建输出
+**/bin/
+**/obj/
+.vs/
+
+# 本机运行产生的配置、发送列表与日志（含访问凭证/本机路径，绝不提交）
+**/PrivateUpload.config.json
+**/PrivateUpload.shared.json
+*.user
+*.log
+
+# 发布的可执行文件不纳入仓库，按 README 重新发布
+release/*.exe
