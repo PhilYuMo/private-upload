@@ -2,6 +2,9 @@
 _drafts/
 publish/
 
+# 内部开发记录（仅本地保留，不进入公开历史）
+MEMORY.md
+
 # 构建输出
 **/bin/
 **/obj/
